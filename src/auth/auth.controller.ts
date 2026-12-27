@@ -17,8 +17,8 @@ export class AuthController {
   private setCookie(res: Response, token: string) {
     res.cookie('taskforge_token', token, {
       httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'lax',
+      secure: true,
+      sameSite: 'none',
       maxAge: 24 * 60 * 60 * 1000,
       path: '/',
     });
@@ -47,7 +47,12 @@ export class AuthController {
 
   @Post('logout')
   logout(@Res({ passthrough: true }) res: Response) {
-    res.clearCookie('taskforge_token', { path: '/' });
+    res.clearCookie('taskforge_token', {
+      httpOnly: true,
+      secure: true,
+      sameSite: 'none',
+      path: '/',
+    });
 
     return { message: 'Logged out successfully' };
   }
