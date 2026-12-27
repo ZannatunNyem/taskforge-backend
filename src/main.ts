@@ -25,12 +25,15 @@ async function bootstrap() {
 
   app.use(cookieParser());
 
+  // Allow the deployed frontend and local development frontend.
   app.enableCors({
     origin: [
       'http://localhost:5000',
-      'https://YOUR-FRONTEND-DOMAIN.vercel.app',
+      'https://taskforge-frontend-five.vercel.app',
     ],
     credentials: true,
+    methods: ['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization'],
   });
 
   const config = new DocumentBuilder()
