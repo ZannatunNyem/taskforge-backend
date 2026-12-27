@@ -22,7 +22,10 @@ async function bootstrap() {
   app.use(cookieParser());
 
   app.enableCors({
-    origin: 'http://localhost:5000',
+    origin: [
+      'http://localhost:5000',
+      'https://YOUR-FRONTEND-DOMAIN.vercel.app',
+    ],
     credentials: true,
   });
 
@@ -33,7 +36,11 @@ async function bootstrap() {
     .build();
 
   const document = SwaggerModule.createDocument(app, config);
-  SwaggerModule.setup('api/docs', app, document);
+
+  SwaggerModule.setup('api/docs', app, document, {
+    customSiteTitle: 'Taskforge API',
+    useGlobalPrefix: false,
+  });
 
   await app.listen(process.env.PORT ?? 3000);
 }
