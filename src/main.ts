@@ -2,15 +2,19 @@ import { NestFactory } from '@nestjs/core';
 import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
 import cookieParser from 'cookie-parser';
 import { NestExpressApplication } from '@nestjs/platform-express';
-import { join } from 'path';
+import { dirname, join } from 'path';
 import type { Request, Response } from 'express';
 import 'dotenv/config';
 
 import { AppModule } from './app.module';
 
+// Resolve the installed Swagger UI package directory.
+const swaggerUiPath = dirname(require.resolve('swagger-ui-dist'));
+
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
 
+  // Prevent access to uploaded task files through this route.
   app.use('/uploads/tasks', (_req: Request, res: Response) => {
     res.sendStatus(404);
   });
@@ -40,7 +44,7 @@ async function bootstrap() {
   SwaggerModule.setup('api/docs', app, document, {
     customSiteTitle: 'Taskforge API',
     useGlobalPrefix: false,
-    customSwaggerUiPath: join(process.cwd(), 'node_modules', 'swagger-ui-dist'),
+    customSwaggerUiPath: swaggerUiPath,
   });
 
   await app.listen(process.env.PORT ?? 3000);
