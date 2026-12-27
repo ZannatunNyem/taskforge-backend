@@ -1,0 +1,293 @@
+
+generator client {
+  provider = "prisma-client"
+ output = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum UserRole {
+  ADMIN
+  MANAGER
+  EMPLOYEE
+}
+
+enum ProjectStatus {
+  PLANNING
+  ACTIVE
+  ON_HOLD
+  COMPLETED
+  ARCHIVED
+}
+
+enum TaskStatus {
+  TODO
+  IN_PROGRESS
+  IN_REVIEW
+  COMPLETED
+  BLOCKED
+}
+
+enum TaskPriority {
+  LOW
+  MEDIUM
+  HIGH
+  URGENT
+}
+
+enum MeetingStatus {
+  SCHEDULED
+  COMPLETED
+  CANCELLED
+}
+
+enum AttendanceStatus {
+  INVITED
+  ACCEPTED
+  DECLINED
+}
+
+enum AnnouncementPriority {
+  NORMAL
+  IMPORTANT
+  URGENT
+}
+
+enum NotificationType {
+  TASK_ASSIGNED
+  TASK_UPDATED
+  TASK_COMMENT
+  MEETING_INVITATION
+  ANNOUNCEMENT
+  DEADLINE_REMINDER
+  PROJECT_ADDED
+}
+
+// 1. USERS
+model User {
+  id           String   @id @default(uuid()) @db.Uuid
+  name         String
+  email        String   @unique
+  passwordHash String
+  role         UserRole @default(EMPLOYEE)
+  profileImage String?
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  createdProjects    Project[]       @relation("ProjectCreator")
+  projectMemberships ProjectMember[] @relation("ProjectMemberUser")
+  addedProjectMembers ProjectMember[] @relation("ProjectMemberAddedBy")
+
+  assignedTasks Task[] @relation("TaskAssignee")
+  createdTasks  Task[] @relation("TaskCreator")
+
+  comments    TaskComment[]
+  attachments TaskAttachment[]
+
+  createdMeetings Meeting[]        @relation("MeetingCreator")
+  meetingAttendances MeetingAttendee[]
+
+  createdAnnouncements Announcement[] @relation("AnnouncementCreator")
+  announcementRecipients AnnouncementRecipient[]
+
+  notifications Notification[]
+  activityLogs  ActivityLog[] @relation("ActivityActor")
+}
+
+// 2. PROJECTS
+model Project {
+  id          String        @id @default(uuid()) @db.Uuid
+  name        String
+  description String?       @db.Text
+  status      ProjectStatus @default(PLANNING)
+  startDate   DateTime?
+  dueDate     DateTime?
+  createdById String        @db.Uuid
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  createdBy User            @relation("ProjectCreator", fields: [createdById], references: [id])
+  members   ProjectMember[]
+  tasks     Task[]
+}
+
+// 3. PROJECT MEMBERS
+model ProjectMember {
+  id        String   @id @default(uuid()) @db.Uuid
+  projectId String   @db.Uuid
+  userId    String   @db.Uuid
+  addedById String   @db.Uuid
+  createdAt DateTime @default(now())
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  user    User    @relation("ProjectMemberUser", fields: [userId], references: [id], onDelete: Cascade)
+  addedBy User    @relation("ProjectMemberAddedBy", fields: [addedById], references: [id])
+
+  @@unique([projectId, userId])
+  @@index([userId])
+}
+
+// 4. TASKS AND SUBTASKS
+model Task {
+  id           String       @id @default(uuid()) @db.Uuid
+  projectId    String       @db.Uuid
+  parentTaskId String?      @db.Uuid
+  title        String
+  description  String?      @db.Text
+  category     String?
+  status       TaskStatus   @default(TODO)
+  priority     TaskPriority @default(MEDIUM)
+  assignedToId String?      @db.Uuid
+  createdById  String       @db.Uuid
+  startDate    DateTime?
+  dueDate      DateTime?
+  position     Int          @default(0)
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  parent    Task?   @relation("TaskSubtasks", fields: [parentTaskId], references: [id], onDelete: Cascade)
+  subtasks  Task[]  @relation("TaskSubtasks")
+
+  assignedTo User? @relation("TaskAssignee", fields: [assignedToId], references: [id])
+  createdBy  User  @relation("TaskCreator", fields: [createdById], references: [id])
+
+  comments    TaskComment[]
+  attachments TaskAttachment[]
+
+  @@index([projectId])
+  @@index([assignedToId])
+  @@index([parentTaskId])
+  @@index([status])
+}
+
+// 5. TASK COMMENTS
+model TaskComment {
+  id        String   @id @default(uuid()) @db.Uuid
+  taskId    String   @db.Uuid
+  userId    String   @db.Uuid
+  content   String   @db.Text
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  task Task @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([taskId])
+}
+
+// 6. TASK ATTACHMENTS
+model TaskAttachment {
+  id           String   @id @default(uuid()) @db.Uuid
+  taskId       String   @db.Uuid
+  uploadedById String   @db.Uuid
+  fileName     String
+  fileUrl      String
+  fileSize     Int?
+  mimeType     String?
+  createdAt    DateTime @default(now())
+
+  task       Task @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  uploadedBy User @relation(fields: [uploadedById], references: [id])
+
+  @@index([taskId])
+}
+
+// 7. MEETINGS
+model Meeting {
+  id          String        @id @default(uuid()) @db.Uuid
+  title       String
+  description String?       @db.Text
+  agenda      String?       @db.Text
+  startAt     DateTime
+  endAt       DateTime
+  location    String?
+  meetingLink String?
+  status      MeetingStatus @default(SCHEDULED)
+  createdById String        @db.Uuid
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  createdBy User              @relation("MeetingCreator", fields: [createdById], references: [id])
+  attendees MeetingAttendee[]
+}
+
+// 8. MEETING ATTENDEES
+model MeetingAttendee {
+  id               String           @id @default(uuid()) @db.Uuid
+  meetingId        String           @db.Uuid
+  userId           String           @db.Uuid
+  attendanceStatus AttendanceStatus @default(INVITED)
+
+  meeting Meeting @relation(fields: [meetingId], references: [id], onDelete: Cascade)
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([meetingId, userId])
+  @@index([userId])
+}
+
+// 9. ANNOUNCEMENTS
+model Announcement {
+  id          String               @id @default(uuid()) @db.Uuid
+  title       String
+  content     String               @db.Text
+  priority    AnnouncementPriority @default(NORMAL)
+  createdById String               @db.Uuid
+  publishedAt DateTime?
+  expiresAt   DateTime?
+  createdAt   DateTime             @default(now())
+  updatedAt   DateTime             @updatedAt
+
+  createdBy  User                   @relation("AnnouncementCreator", fields: [createdById], references: [id])
+  recipients AnnouncementRecipient[]
+}
+
+// 10. ANNOUNCEMENT RECIPIENTS
+model AnnouncementRecipient {
+  id             String    @id @default(uuid()) @db.Uuid
+  announcementId String    @db.Uuid
+  userId         String    @db.Uuid
+  readAt         DateTime?
+  acknowledgedAt DateTime?
+
+  announcement Announcement @relation(fields: [announcementId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([announcementId, userId])
+  @@index([userId])
+}
+
+// 11. NOTIFICATIONS
+model Notification {
+  id        String           @id @default(uuid()) @db.Uuid
+  userId    String           @db.Uuid
+  title     String
+  message   String           @db.Text
+  type      NotificationType
+  entityType String?
+  entityId  String?          @db.Uuid
+  isRead    Boolean          @default(false)
+  createdAt DateTime         @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, isRead])
+}
+
+// 12. ACTIVITY LOGS
+model ActivityLog {
+  id         String   @id @default(uuid()) @db.Uuid
+  actorId    String   @db.Uuid
+  action     String
+  entityType String
+  entityId   String   @db.Uuid
+  createdAt  DateTime @default(now())
+
+  actor User @relation("ActivityActor", fields: [actorId], references: [id])
+
+  @@index([actorId])
+  @@index([entityType, entityId])
+}
