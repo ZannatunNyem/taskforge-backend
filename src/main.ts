@@ -40,6 +40,7 @@ async function bootstrap() {
   SwaggerModule.setup('api/docs', app, document, {
     customSiteTitle: 'Taskforge API',
     useGlobalPrefix: false,
+    customSwaggerUiPath: join(process.cwd(), 'node_modules', 'swagger-ui-dist'),
   });
 
   await app.listen(process.env.PORT ?? 3000);
