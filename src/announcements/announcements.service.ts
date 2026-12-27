@@ -4,7 +4,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { AnnouncementPriority, UserRole } from '../generated/prisma/client';
+import { AnnouncementPriority, UserRole } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service';
 import { NotificationsService } from '../notifications/notifications.service';
 

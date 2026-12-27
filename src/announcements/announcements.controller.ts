@@ -10,7 +10,7 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { Request } from 'express';
-import { UserRole } from '../generated/prisma/client';
+import { UserRole } from '../generated/prisma/client.js';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth/jwt-auth.guard';
 import { DemoReadOnlyGuard } from '../auth/guards/demo-read-only/demo-read-only.guard';
 
