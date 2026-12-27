@@ -16,14 +16,16 @@ import { FileInterceptor } from '@nestjs/platform-express';
 import type { Request, Response } from 'express';
 import { diskStorage } from 'multer';
 import { mkdirSync } from 'fs';
-import { extname } from 'path';
+import { extname, join } from 'path';
+import { tmpdir } from 'os';
 import { randomUUID } from 'crypto';
 
 import { AttachmentsService } from './attachments.service';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth/jwt-auth.guard';
 import { DemoReadOnlyGuard } from '../auth/guards/demo-read-only/demo-read-only.guard';
 
-const uploadDirectory = 'uploads/tasks';
+// Vercel allows temporary file storage inside /tmp
+const uploadDirectory = join(tmpdir(), 'taskforge', 'uploads', 'tasks');
 
 mkdirSync(uploadDirectory, { recursive: true });
 
